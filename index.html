@@ -158,7 +158,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 </div></nav>
 <main class="wrap">
  <section id="t-hoy">
-  <div class="alarm" id="alarm"><b>Para que el celular te avise a la hora de cada comida</b><p style="margin:6px 0 10px">Tocá tu nombre y elegí "Agregar todo" en el calendario. Te quedan alarmas todos los días: comidas, agua y gimnasio.</p><div class="quick"><a class="phb" style="text-decoration:none" href="recordatorios-oscar.ics" target="_blank">Alarmas de Oscar</a><a class="phb" style="text-decoration:none" href="recordatorios-jessica.ics" target="_blank">Alarmas de Jessica</a><button class="sec" id="alarm-ok">Ya las agregué</button></div></div>
+  <div class="alarm" id="alarm"><b>Para que el celular te avise a la hora de cada comida</b><p style="margin:6px 0 10px">Tocá tu nombre. Se abre el Calendario: <b>desactivá "Quitar alertas"</b> y tocá <b>Suscribirse</b>. Te suenan todos los días las comidas, el agua y el gimnasio, aunque la app esté cerrada.</p><div class="quick"><a class="phb" style="text-decoration:none" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-oscar.ics">Alarmas de Oscar</a><a class="phb" style="text-decoration:none" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-jessica.ics">Alarmas de Jessica</a><button class="sec" id="alarm-ok">Ya las agregué</button></div><p class="mut" style="margin:10px 0 0">¿No se abrió nada? Copiá el link y pegalo en Safari: <button class="oth" data-cp="oscar">Copiar link de Oscar</button> · <button class="oth" data-cp="jessica">Copiar link de Jessica</button></p></div>
   <div id="d-tip"></div>
   <h3>El día de hoy</h3>
   <div id="slots"></div>
@@ -199,7 +199,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
  <section id="t-ajustes" hidden>
   <h3>Avisos</h3>
   <p>Con la app abierta te avisa cada comida y te recuerda el agua (suena y aparece un cartel). Para que el celular avise aunque la app esté cerrada, agregá tus recordatorios al calendario: cada comida queda como alarma diaria.</p>
-  <p><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600" href="recordatorios-oscar.ics">Calendario de Oscar</a> <a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600" href="recordatorios-jessica.ics">Calendario de Jessica</a></p>
+  <p><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-oscar.ics">Calendario de Oscar</a> <a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;color:inherit;text-decoration:none;font-weight:600" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-jessica.ics">Calendario de Jessica</a></p>
   <div class="quick">
    <button class="primary" id="a-on">Activar avisos en esta pantalla</button>
    <button class="sec" id="a-test">Probar un aviso</button>
@@ -432,9 +432,10 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
+$('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1797870781';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797871307';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

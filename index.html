@@ -413,7 +413,7 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
-const VER='1797869919';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();if(v&&v!==VER&&!otherOpen)location.reload()}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797869919';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

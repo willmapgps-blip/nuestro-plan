@@ -7,16 +7,16 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nuestro plan">
-<meta name="theme-color" content="#e5482f">
+<meta name="theme-color" content="#0f9a68">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="claude:search" content="Una app de seguimiento de alimentación y entrenamiento que funciona en el propio celular: muestra qué comer y a qué hora, avisa las comidas y el agua, y permite anotar lo que se comió, el gimnasio, el peso y la cintura, con un gráfico de progreso. Parecido a un diario de comidas o a un entrenador personal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#141210);--ink:light-dark(#1d1a17,#f3eee9);--mut:light-dark(#6b625b,#b3aaa2);
---red:#e5482f;--redd:light-dark(#c93a23,#b8361f);--blue:light-dark(#1f6fb2,#5aa7e6);--yel:#ffc233;
---card:light-dark(#f6f2ee,#211d1a);--line:light-dark(#e6ded7,#36302b);--ok:light-dark(#1f6fb2,#5aa7e6)}
+--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#15201b,#ecf5f0);--mut:light-dark(#5b6b63,#a6b8af);
+--red:#0f9a68;--redd:light-dark(#0b7a52,#0b6e4a);--blue:light-dark(#1f6fb2,#5aa7e6);--yel:#ffc233;
+--card:light-dark(#eef8f3,#18211d);--line:light-dark(#d7ebe1,#2b3a33);--ok:light-dark(#1f6fb2,#5aa7e6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -99,7 +99,7 @@ label input,label select{margin-top:4px;color:var(--ink)}
 .photo img{width:120px;height:120px;object-fit:cover;border-radius:12px}
 .photo .kcal{font-family:Outfit;font-size:30px;font-weight:700;line-height:1}
 .verd{display:inline-block;font-weight:700;border-radius:8px;padding:2px 10px;margin:6px 0;color:#fff}
-.verd.si{background:#1f6fb2}.verd.mod{background:#b97c00}.verd.no{background:#e5482f}
+.verd.si{background:#1f6fb2}.verd.mod{background:#b97c00}.verd.no{background:#0f9a68}
 .cam{background:var(--yel);color:#1d1a17;display:inline-flex;align-items:center;gap:8px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:14px;max-width:min(92vw,520px);z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center}
 .toast[hidden]{display:none}
@@ -348,7 +348,7 @@ function drawChart(){const svg=$('chart'),W=svg.clientWidth||600,H=240,p=prof(me
  let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v.toFixed(0)}</text>`}
  if(p.gkg)g+=`<line x1="${L}" x2="${R}" y1="${Y(p.gkg)}" y2="${Y(p.gkg)}" stroke="#1f6fb2" stroke-dasharray="5 5" stroke-width="2"/><text x="${R}" y="${Y(p.gkg)-6}" text-anchor="end" font-size="12" fill="#1f6fb2">Meta ${p.gkg} kg</text>`;
  const d=pts.map((x,i)=>(i?'L':'M')+X(x.t).toFixed(1)+' '+Y(x.v).toFixed(1)).join(' ');
- g+=`<path d="${d}" fill="none" stroke="#e5482f" stroke-width="3" stroke-linejoin="round"/>`+pts.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.v)}" r="4.5" fill="#e5482f"/>`).join('');
+ g+=`<path d="${d}" fill="none" stroke="#0f9a68" stroke-width="3" stroke-linejoin="round"/>`+pts.map(x=>`<circle cx="${X(x.t)}" cy="${Y(x.v)}" r="4.5" fill="#0f9a68"/>`).join('');
  const f=t=>{const z=new Date(t);return z.getDate()+'/'+(z.getMonth()+1)};
  g+=`<text x="${L}" y="${H-8}" font-size="12" fill="currentColor" opacity=".6">${f(t0)}</text><text x="${R}" y="${H-8}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${f(t1)}</text>`;
  svg.innerHTML=g}
@@ -413,7 +413,7 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
-const VER='1797869919';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797870465';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

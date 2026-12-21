@@ -188,6 +188,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
    <label>Fecha<input type="date" id="m-date"></label>
    <label>Peso (kg)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="m-kg"></label>
    <label>Cintura (cm)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="m-waist"></label>
+   <label>Altura (ej: 1,65)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="m-height"></label>
    <button class="primary" type="submit" style="align-self:end">Guardar</button>
   </form>
   <h3>Historial</h3>
@@ -346,7 +347,7 @@ function renderSlots0(){const d=now(),m=d.getHours()*60+d.getMinutes(),today=get
 function renderFeed(){const date=ymd(now()),all=[];for(const w of[me])for(const i of getDay(w,date).items)if(i.type!=='water')all.push({...i,w});
  all.sort((a,b)=>b.ts-a.ts);const ow=[me].map(w=>PLAN[w].name+': '+waterToday(w).toLocaleString('es-AR')+' ml de agua · ≈ '+dayKcal(getDay(w,date)).toLocaleString('es-AR')+' kcal').join(' · ');
  $('feed').innerHTML=`<li class="mut">${esc(ow)}</li>`+(all.length?all.map(i=>`<li><span class="t">${esc(i.t)}</span><span class="tag">${esc(TAGS[i.type]||'Nota')}</span><span><b>${esc(PLAN[i.w]?.name)}</b> ${esc(i.text)}${i.kcal?` <span class="kc">≈ ${esc(i.kcal)} kcal</span>`:''}</span>${i.w===me?`<button class="x" data-del="${esc(i.id)}" aria-label="Borrar">✕</button>`:''}</li>`).join(''):'<li class="mut">Todavía nada. Anotá la primera comida.</li>')}
-function renderProgress(){const p=prof(me),list=meds.filter(m=>m.who===me).sort((a,b)=>a.date<b.date?-1:1);
+function renderProgress(){if(document.activeElement?.id!=='m-height')$('m-height').value=String(prof(me).height/100).replace('.',',');const p=prof(me),list=meds.filter(m=>m.who===me).sort((a,b)=>a.date<b.date?-1:1);
  const last=list[list.length-1],kg0=p.kg??list[0]?.kg,w0=p.waist??list[0]?.waist;
  const lk=last?.kg,lw=last?.waist;const dk=(kg0!=null&&lk!=null)?lk-kg0:null,dwst=(w0!=null&&lw!=null)?lw-w0:null;
  const daysIn=p.start?Math.max(0,Math.round((now()-new Date(p.start+'T00:00'))/864e5)):null;
@@ -400,7 +401,8 @@ $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const e
 $('logf').onsubmit=e=>{e.preventDefault();const t=$('log-text').value.trim();if(!t)return;const kc=kcalOf(t);addItem(/gim|gym|entren/i.test(t)?'gym':/camin|bici|corr/i.test(t)?'walk':/cerve|birra/i.test(t)?'beer':(/com[ií]|desayun|almorc|cen[eé]|merend/i.test(t)||kc)?'meal':'note',t,kc?{kcal:kc}:undefined);$('log-text').value='';$('log-text').placeholder='Ej: comí una milanesa al horno con ensalada'};
 $('feed').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const d=now();saveDay(me,ymd(d),x=>{const it=x.items.find(i=>i.id===b.dataset.del);if(it?.slot)delete x.done[it.slot];x.items=x.items.filter(i=>i.id!==b.dataset.del)})};
 $('m-date').value=ymd(now());
-$('mf').onsubmit=async e=>{e.preventDefault();const fx=v=>parseFloat(String(v).replace(',','.')),kg=fx($('m-kg').value),wa=fx($('m-waist').value);if(isNaN(kg)&&isNaN(wa))return flash('Poné el peso o la cintura');
+$('mf').onsubmit=async e=>{e.preventDefault();const fx=v=>parseFloat(String(v).replace(',','.')),kg=fx($('m-kg').value),wa=fx($('m-waist').value);const hh=fx($('m-height').value);if(!isNaN(hh)&&hh>0){const h=hh<3?Math.round(hh*1000)/10:hh;if(h!==prof(me).height){profiles[me]={...(profiles[me]||{}),who:me,height:h};if(typeof persist==='function')persist();if(db)db.doc('perfiles/'+me).set(profiles[me]).catch(()=>{})}}
+ if(isNaN(kg)&&isNaN(wa)){renderProgress();renderProfileForm();return flash(isNaN(hh)?'Poné el peso, la cintura o la altura':'Altura guardada')}
  const m={id:me+'_'+$('m-date').value,who:me,date:$('m-date').value,kg:isNaN(kg)?null:kg,waist:isNaN(wa)?null:wa};
  meds=meds.filter(x=>x.id!==m.id).concat(m);persist();renderProgress();flash('Medición guardada');$('m-kg').value='';$('m-waist').value='';
  if(db)try{await db.doc('medidas/'+m.id).set(m);flash('Medición guardada')}catch(err){flash('No se pudo guardar')}};
@@ -437,7 +439,7 @@ $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1797871722';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797872036';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

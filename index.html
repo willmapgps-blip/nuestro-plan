@@ -262,7 +262,7 @@ const PLAN={
   {id:'j1',kc:0,h:'07:00',k:'Al levantarte',food:'Levotiroxina con un vaso de agua sola. Esperá 30 a 60 minutos antes del mate o la comida.'},
   {id:'j2',kc:300,h:'07:45',k:'Desayuno con el mate',food:'2 huevos revueltos + 1 tostada integral o de salvado',alt:'Tostada con queso blanco y tomate + 1 fruta; yogur natural con avena y banana'},
   {id:'j3',kc:450,h:'12:30',k:'Almuerzo (vianda)',food:'Pollo a la plancha o al horno + ensalada grande (lechuga, tomate, zanahoria, huevo)',alt:'Milanesa al horno + ensalada; carne magra con calabaza al horno; tarta de verdura + ensalada'},
-  {id:'j4',kc:200,h:'16:30',k:'Merienda con el mate',food:'1 fruta + 1 tostada con queso blanco o 1 huevo duro',alt:'2 grisines + 1 feta de queso de máquina; yogur natural; puñado de maní o nueces',gymExtra:'Hoy hay gimnasio: sumá un yogur o un huevo más.'},
+  {id:'j4',kc:200,h:'17:00',k:'Merienda con el mate',food:'1 fruta + 1 tostada con queso blanco o 1 huevo duro',alt:'2 grisines + 1 feta de queso de máquina; yogur natural; puñado de maní o nueces',gymExtra:'Hoy hay gimnasio: sumá un yogur o un huevo más.'},
   {id:'j5',kc:500,h:'21:00',k:'Cena',food:'CENA',note:'Mitad verduras, un cuarto proteína, un cuarto papa, arroz o fideos.'}]}};
 const TAGS={meal:'Comida',gym:'Gimnasio',walk:'Actividad',beer:'Cerveza',snack:'Tentación',note:'Nota',water:'Agua'};
 
@@ -439,7 +439,7 @@ $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1797872036';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797872122';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

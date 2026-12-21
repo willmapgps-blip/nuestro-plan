@@ -186,8 +186,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
   <p class="mut">Pesate siempre el mismo día de la semana, en ayunas (por ejemplo, los miércoles) para no confundirte con el rebote del lunes.</p>
   <form id="mf" class="grid2">
    <label>Fecha<input type="date" id="m-date"></label>
-   <label>Peso (kg)<input type="number" step="0.1" inputmode="decimal" id="m-kg"></label>
-   <label>Cintura (cm)<input type="number" step="0.5" inputmode="decimal" id="m-waist"></label>
+   <label>Peso (kg)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="m-kg"></label>
+   <label>Cintura (cm)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="m-waist"></label>
    <button class="primary" type="submit" style="align-self:end">Guardar</button>
   </form>
   <h3>Historial</h3>
@@ -214,13 +214,13 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
   <form id="pf">
    <div class="grid2">
     <label>Fecha de inicio<input type="date" id="pf-start"></label>
-    <label>Altura (cm)<input type="number" step="1" inputmode="numeric" id="pf-height"></label>
-    <label>Peso inicial (kg)<input type="number" step="0.1" inputmode="decimal" id="pf-kg"></label>
-    <label>Cintura inicial (cm)<input type="number" step="0.5" inputmode="decimal" id="pf-waist"></label>
-    <label>Peso meta (kg)<input type="number" step="0.1" inputmode="decimal" id="pf-gkg"></label>
-    <label>Cintura meta (cm)<input type="number" step="0.5" inputmode="decimal" id="pf-gwaist"></label>
-    <label>Calorías por día (meta)<input type="number" step="50" inputmode="numeric" id="pf-kcal"></label>
-    <label>Agua por día (ml)<input type="number" step="250" inputmode="numeric" id="pf-water"></label>
+    <label>Altura (ej: 1,65)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-height"></label>
+    <label>Peso inicial (kg)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-kg"></label>
+    <label>Cintura inicial (cm)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-waist"></label>
+    <label>Peso meta (kg)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-gkg"></label>
+    <label>Cintura meta (cm)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-gwaist"></label>
+    <label>Calorías por día (meta)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-kcal"></label>
+    <label>Agua por día (ml)<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" id="pf-water"></label>
    </div>
    <p style="margin:14px 0 6px;font-size:14px;color:var(--mut)">Días de gimnasio</p>
    <div class="days" id="pf-days"></div>
@@ -354,7 +354,7 @@ function renderProgress(){const p=prof(me),list=meds.filter(m=>m.who===me).sort(
   ['Peso actual',lk!=null?lk.toFixed(1)+' kg':'—',kg0!=null?'Arrancaste en '+kg0+' kg':'Cargá tu peso inicial'],
   [dk!=null&&dk<=0?'Bajaste':'Cambio',dk!=null?Math.abs(dk).toFixed(1)+' kg':'—',p.gkg?'Meta: '+p.gkg+' kg':'',true],
   ['Cintura',lw!=null?lw+' cm':'—',dwst!=null?(dwst<=0?'−':'+')+Math.abs(dwst)+' cm desde el inicio':'Meta: '+p.gwaist+' cm'],
-  ['IMC',(lk??kg0)!=null&&p.height?((lk??kg0)/((p.height/100)**2)).toFixed(1):'—',p.height?'Altura '+p.height+' cm'+(p.gkg?' · con '+p.gkg+' kg: '+(p.gkg/((p.height/100)**2)).toFixed(1):''):'Cargá tu altura'],
+  ['IMC',(lk??kg0)!=null&&p.height?((lk??kg0)/((p.height/100)**2)).toFixed(1):'—',p.height?'Altura '+String(p.height/100).replace('.',',')+' m'+(p.gkg?' · con '+p.gkg+' kg: '+(p.gkg/((p.height/100)**2)).toFixed(1):''):'Cargá tu altura'],
   ['Días en el plan',daysIn!=null?daysIn:'—',p.start?'Desde el '+p.start.split('-').reverse().join('/'):'Poné tu fecha de inicio']];
  $('p-stats').innerHTML=st.map(s=>`<div class="stat"><span class="mut">${esc(s[0])}</span><b class="${s[3]?'acc':''}">${esc(s[1])}</b><span class="mut">${esc(s[2])}</span></div>`).join('');
  $('m-list').innerHTML=list.length?list.slice().reverse().map(m=>`<tr><td>${esc(m.date.split('-').reverse().join('/'))}</td><td>${m.kg!=null?esc(m.kg)+' kg':''}</td><td>${m.waist!=null?esc(m.waist)+' cm':''}</td><td><button class="x sec" style="min-height:36px" data-mdel="${esc(m.id)}" aria-label="Borrar medición">✕</button></td></tr>`).join(''):'<tr><td colspan="4" class="mut">Sin mediciones todavía.</td></tr>';
@@ -378,7 +378,7 @@ function renderWeek(){const rows=[],d=now();for(let i=6;i>=0;i--){const x=new Da
  $('week').innerHTML=`<div class="scroll"><table><thead><tr><th>Día</th><th>Plan</th><th>Agua</th><th>kcal</th><th>Extras</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function renderProfileForm(){const p=prof(me),s=profiles[me]||{};
  $('pf-start').value=s.start||ymd(now());$('pf-kg').value=s.kg??'';$('pf-kg').placeholder=me==='oscar'?'105.5':'59';
- $('pf-waist').value=s.waist??'';$('pf-gkg').value=p.gkg??'';$('pf-gwaist').value=p.gwaist??'';$('pf-water').value=p.water;$('pf-height').value=p.height;$('pf-kcal').value=p.kcal;
+ $('pf-waist').value=s.waist??'';$('pf-gkg').value=p.gkg??'';$('pf-gwaist').value=p.gwaist??'';$('pf-water').value=p.water;$('pf-height').value=String(p.height/100).replace('.',',');$('pf-kcal').value=p.kcal;
  $('pf-days').innerHTML=[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" id="pf-d${i}" value="${i}"${p.gym.includes(i)?' checked':''}>${DIAS[i].slice(0,3)}</label>`).join('');
  $('pf-times').innerHTML=PLAN[me].slots.map(sl=>`<label>${esc(sl.k)}<input type="time" id="pf-t-${sl.id}" value="${esc(p.times[sl.id]||sl.h)}"></label>`).join('')}
 let lastTab='hoy';
@@ -400,14 +400,14 @@ $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const e
 $('logf').onsubmit=e=>{e.preventDefault();const t=$('log-text').value.trim();if(!t)return;const kc=kcalOf(t);addItem(/gim|gym|entren/i.test(t)?'gym':/camin|bici|corr/i.test(t)?'walk':/cerve|birra/i.test(t)?'beer':(/com[ií]|desayun|almorc|cen[eé]|merend/i.test(t)||kc)?'meal':'note',t,kc?{kcal:kc}:undefined);$('log-text').value='';$('log-text').placeholder='Ej: comí una milanesa al horno con ensalada'};
 $('feed').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const d=now();saveDay(me,ymd(d),x=>{const it=x.items.find(i=>i.id===b.dataset.del);if(it?.slot)delete x.done[it.slot];x.items=x.items.filter(i=>i.id!==b.dataset.del)})};
 $('m-date').value=ymd(now());
-$('mf').onsubmit=async e=>{e.preventDefault();const kg=parseFloat($('m-kg').value),wa=parseFloat($('m-waist').value);if(isNaN(kg)&&isNaN(wa))return flash('Poné el peso o la cintura');
+$('mf').onsubmit=async e=>{e.preventDefault();const fx=v=>parseFloat(String(v).replace(',','.')),kg=fx($('m-kg').value),wa=fx($('m-waist').value);if(isNaN(kg)&&isNaN(wa))return flash('Poné el peso o la cintura');
  const m={id:me+'_'+$('m-date').value,who:me,date:$('m-date').value,kg:isNaN(kg)?null:kg,waist:isNaN(wa)?null:wa};
  meds=meds.filter(x=>x.id!==m.id).concat(m);persist();renderProgress();flash('Medición guardada');$('m-kg').value='';$('m-waist').value='';
  if(db)try{await db.doc('medidas/'+m.id).set(m);flash('Medición guardada')}catch(err){flash('No se pudo guardar')}};
 $('m-list').onclick=async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;meds=meds.filter(x=>x.id!==b.dataset.mdel);persist();renderProgress();if(db)try{await db.doc('medidas/'+b.dataset.mdel).delete()}catch(err){}};
-$('pf').onsubmit=async e=>{e.preventDefault();const n=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
+$('pf').onsubmit=async e=>{e.preventDefault();const n=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isNaN(v)?null:v};
  const times={};for(const sl of PLAN[me].slots){const v=$('pf-t-'+sl.id).value;if(v&&v!==sl.h)times[sl.id]=v}
- const p={who:me,start:$('pf-start').value,kg:n('pf-kg'),waist:n('pf-waist'),gkg:n('pf-gkg'),gwaist:n('pf-gwaist'),water:n('pf-water')||PLAN[me].water,height:n('pf-height')||PLAN[me].height,kcal:n('pf-kcal')||PLAN[me].kcal,gym:[0,1,2,3,4,5,6].filter(i=>$('pf-d'+i).checked),times};
+ const p={who:me,start:$('pf-start').value,kg:n('pf-kg'),waist:n('pf-waist'),gkg:n('pf-gkg'),gwaist:n('pf-gwaist'),water:n('pf-water')||PLAN[me].water,height:(h=>h&&h<3?Math.round(h*1000)/10:h)(n('pf-height'))||PLAN[me].height,kcal:n('pf-kcal')||PLAN[me].kcal,gym:[0,1,2,3,4,5,6].filter(i=>$('pf-d'+i).checked),times};
  profiles[me]=p;persist();renderAll();$('pf-status').textContent='Guardado';
  if(db)try{await db.doc('perfiles/'+me).set(p);$('pf-status').textContent='Guardado'}catch(err){$('pf-status').textContent='No se pudo guardar'}else $('pf-status').textContent='Guardado solo en esta pantalla'};
 
@@ -437,7 +437,7 @@ $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1797871699';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1797871722';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

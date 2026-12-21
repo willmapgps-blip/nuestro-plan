@@ -62,7 +62,9 @@ h3{font-size:21px;margin:24px 0 10px}
 .slot.done{opacity:.55}
 .slot .k{font-weight:600}
 .oth{background:none;color:var(--red);padding:0;min-height:36px;font-weight:600;font-size:15px}
-.of{display:flex;gap:6px;margin-top:6px}.of button{background:var(--red);color:#fff;flex:none}
+.of{margin-top:6px}.ofr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}.ofr select{width:auto}.ofr .go{background:var(--red);color:#fff}.ofr .no{background:var(--card);border:1px solid var(--line)}
+.phb{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--yel);color:#1d1a17;font-weight:600;cursor:pointer}
+.thumb{width:110px;height:110px;object-fit:cover;border-radius:10px;margin-top:6px;display:block}
 .kc{font-size:13px;font-weight:600;color:var(--blue)}
 .chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--line);background:none;font-size:20px;line-height:1}
 .slot.done .chk{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -257,7 +259,7 @@ if(!PLAN[me])me='oscar';
 let db=null, profiles={}, days={}, meds=[], sample=null, alertsOn=false, actx=null;
 const KEY='np-solo-v1';let canStore=true;
 try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');profiles=o.profiles||{};days=o.days||{};meds=o.meds||[]}catch(e){canStore=false}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({profiles,days,meds}))}catch(e){if(canStore){canStore=false;flash('Este navegador no deja guardar datos. Abrí el link en Chrome o Safari.',6000)}}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({profiles,days,meds}))}catch(e){if(e?.name==='QuotaExceededError'){for(const d of Object.values(days).sort((a,b)=>a.date<b.date?-1:1).slice(0,20))for(const i of d.items)delete i.photo;try{localStorage.setItem(KEY,JSON.stringify({profiles,days,meds}));flash('Se llenó el espacio: borré las fotos más viejas.',5000);return}catch(e2){}}if(canStore){canStore=false;flash('Este navegador no deja guardar datos. Abrí el link en Chrome o Safari.',6000)}}}
 const local={}; // fallback when db missing
 const now=()=>new Date();
 const prof=w=>{const p=PLAN[w],s=profiles[w]||{};return{water:s.water||p.water,gkg:s.gkg??p.gkg,gwaist:s.gwaist??p.gwaist,gym:s.gym||p.gym,start:s.start||'',kg:s.kg,waist:s.waist,times:s.times||{}}};
@@ -294,18 +296,26 @@ function kcalOf(t){t=' '+String(t||'').toLowerCase()+' ';let tot=0,hit=false;
   if(/doble|grande|abundante/.test(part))q*=1.5;if(/chic[oa]|poquito|poco/.test(part))q*=.6;tot+=k*q;break}}}
  return hit?Math.round(tot/10)*10:null}
 let otherOpen=null;
+const POR=[['0.6','Porción chica'],['1','Porción normal'],['1.5','Porción grande'],['2','Doble / 2 platos'],['3','3 platos']];
+let pend=null;
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(u);
 function slotInfo(day,s){const it=day.items.find(i=>i.slot===s.id);let h='';
- if(it)h+=`<div class="kc">${it.other?'Comiste: '+esc(it.other)+' · ':''}${it.kcal!=null?'≈ '+esc(it.kcal)+' kcal':'Calorías sin calcular'}</div>`;
+ if(it){const pl=POR.find(x=>+x[0]===+(it.por||1));h+=`<div class="kc">${it.other?'Comiste: '+esc(it.other)+' · ':''}${it.por&&+it.por!==1?esc(pl?.[1]||'')+' · ':''}${it.kcal!=null?'≈ '+esc(it.kcal)+' kcal':(it.pending?'Calculando calorías…':'Calorías sin calcular')}</div>`;if(okImg(it.photo))h+=`<img class="thumb" src="${it.photo}" alt="Foto de lo que comiste">`}
  else h+=`<div class="kc" style="color:var(--mut)">Plan ≈ ${s.kc} kcal</div>`;
- if(otherOpen===s.id)h+=`<form class="of" data-of="${s.id}"><input id="of-${s.id}" placeholder="¿Qué comiste? Ej: 2 empanadas de carne" aria-label="Qué comiste en vez del plan" autocomplete="off"><button type="submit">Guardar</button></form>`;
- else h+=`<button class="oth" data-other="${s.id}">${it?.other?'Cambiar lo que comí':'Comí otra cosa'}</button>`;
+ if(otherOpen===s.id){const por=String(it?.por||1);
+  h+=`<form class="of" data-of="${s.id}"><input id="of-${s.id}" value="${esc(it?.other||'')}" placeholder="¿Qué comiste? Ej: verduras asadas con pollo" aria-label="Qué comiste" autocomplete="off"><div class="ofr"><select id="op-${s.id}" aria-label="Porción">${POR.map(x=>`<option value="${x[0]}"${x[0]===por?' selected':''}>${x[1]}</option>`).join('')}</select><label class="phb">Foto del plato<input type="file" accept="image/*" capture="environment" id="oph-${s.id}" hidden></label></div><div id="opv-${s.id}"></div><div class="ofr"><button type="submit" class="go">Guardar</button><button type="button" class="no" data-cancel="1">Cancelar</button>${it?`<button type="button" class="no" data-unmark="${s.id}">Borrar</button>`:''}</div></form>`}
+ else h+=`<button class="oth" data-other="${s.id}">${it?'Editar':'Comí otra cosa'}</button>`;
  return h}
+function shrinkTo(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,url:c.toDataURL('image/jpeg',q)}):rej(),'image/jpeg',q)};img.onerror=rej;img.src=u})}
 const dayKcal=day=>day.items.reduce((a,i)=>a+(i.kcal||0),0);
-function saveOther(id,text){const d=now(),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl||!text)return;const iid=Math.random().toString(36).slice(2,9),kc=kcalOf(text);otherOpen=null;
- saveDay(me,ymd(d),x=>{x.done[id]=true;x.items=x.items.filter(i=>i.slot!==id);x.items.push({id:iid,t:hm(d),ts:d.getTime(),type:'meal',text:sl.k+': '+text,other:text,slot:id,kcal:kc})});
- refineKcal(ymd(d),iid,text,kc)}
-function refineKcal(){}
-function renderSlots(){const d=now(),m=d.getHours()*60+d.getMinutes(),today=getDay(me,ymd(d)),sl=slotsFor(me,d),n=nextSlot();
+function saveOther(id,text,por,photo){const d=now(),date=ymd(d),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl||(!text&&!photo))return;const old=getDay(me,date).items.find(i=>i.slot===id);
+ const iid=old?.id||Math.random().toString(36).slice(2,9);let kc=text?kcalOf(text):null;if(kc!=null)kc=Math.round(kc*por/10)*10;otherOpen=null;
+ const keepPhoto=photo?.url||old?.photo;const wantAI=REFINE&&(text||photo?.blob);
+ saveDay(me,date,x=>{x.done[id]=true;x.items=x.items.filter(i=>i.slot!==id);const it={id:iid,t:old?.t||hm(d),ts:old?.ts||d.getTime(),type:'meal',text:sl.k+': '+(text||'(foto)'),other:text||'(foto)',slot:id,kcal:kc,por};if(LOCALPHOTO&&keepPhoto)it.photo=keepPhoto;if(wantAI&&kc==null)it.pending=true;x.items.push(it)});
+ if(wantAI)refineKcal(date,iid,text,por,photo?.blob)}
+ const REFINE=false,LOCALPHOTO=true;function refineKcal(){}
+function renderSlots(){const keep=otherOpen&&$('of-'+otherOpen)?{id:otherOpen,t:$('of-'+otherOpen).value,p:$('op-'+otherOpen).value,f:document.activeElement?.id===('of-'+otherOpen)}:null;try{renderSlots0()}finally{if(keep&&$('of-'+keep.id)){$('of-'+keep.id).value=keep.t;$('op-'+keep.id).value=keep.p;if(keep.f)$('of-'+keep.id).focus();if(pend?.id===keep.id){const im=document.createElement('img');im.className='thumb';im.src=pend.url||URL.createObjectURL(pend.blob);$('opv-'+keep.id).append(im)}}}}
+function renderSlots0(){const d=now(),m=d.getHours()*60+d.getMinutes(),today=getDay(me,ymd(d)),sl=slotsFor(me,d),n=nextSlot();
  $('slots').innerHTML=sl.map(s=>`<div class="slot${today.done[s.id]?' done':''}${n.s.id===s.id&&!n.tomorrow?' now':''}"><div class="h">${s.h}</div><div><div class="k">${esc(s.k)}</div><div>${esc(s.food)}</div>${s.alt?`<div class="mut">${esc(s.alt)}</div>`:''}${slotInfo(today,s)}</div><button class="chk" data-slot="${s.id}" aria-label="Marcar ${esc(s.k)} como hecho">${today.done[s.id]?'✓':''}</button></div>`).join('');
  const dw=d.getDay(),tips=[];
  if(prof(me).gym.includes(dw))tips.push('Hoy toca gimnasio. Para la panza rinde más la fuerza (sentadillas, peso muerto, remo) que solo abdominales.');
@@ -357,8 +367,10 @@ function renderAll(){renderWho();renderHero();renderSlots();renderFeed();if(last
 for(const w of['oscar','jessica'])$('w-'+w).onclick=()=>{me=w;try{localStorage.setItem('np-who',w)}catch(e){}renderAll();renderProfileForm();if(lastTab==='progreso')renderProgress()};
 document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{lastTab=b.dataset.tab;document.querySelectorAll('nav [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));for(const s of['hoy','progreso','coach','ajustes'])$('t-'+s).hidden=s!==lastTab;if(lastTab==='progreso')renderProgress()});
 function markSlot(id,val){const d=now(),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl)return;saveDay(me,ymd(d),x=>{const on=val??!x.done[id];if(on){x.done[id]=true;x.items.push({id:Math.random().toString(36).slice(2,9),t:hm(d),ts:d.getTime(),type:'meal',text:sl.k+': '+sl.food,slot:id,kcal:sl.kc})}else{delete x.done[id];x.items=x.items.filter(i=>i.slot!==id)}})}
-$('slots').onclick=e=>{const o=e.target.closest('[data-other]');if(o){otherOpen=o.dataset.other;renderSlots();const i=$('of-'+otherOpen);if(i)i.focus();return}const b=e.target.closest('[data-slot]');if(b)markSlot(b.dataset.slot)};
-$('slots').addEventListener('submit',e=>{const f=e.target.closest('[data-of]');if(!f)return;e.preventDefault();const id=f.dataset.of;saveOther(id,$('of-'+id).value.trim())});
+$('slots').onclick=e=>{if(e.target.closest('[data-cancel]')){otherOpen=null;pend=null;renderSlots();return}const u=e.target.closest('[data-unmark]');if(u){otherOpen=null;pend=null;markSlot(u.dataset.unmark,false);return}const o=e.target.closest('[data-other]');if(o){otherOpen=o.dataset.other;renderSlots();const i=$('of-'+otherOpen);if(i)i.focus();return}const b=e.target.closest('[data-slot]');if(b)markSlot(b.dataset.slot)};
+$('slots').addEventListener('submit',e=>{const f=e.target.closest('[data-of]');if(!f)return;e.preventDefault();const id=f.dataset.of;const ph=pend?.id===id?pend:null;pend=null;saveOther(id,$('of-'+id).value.trim(),+$('op-'+id).value||1,ph)});
+$('slots').addEventListener('change',async e=>{const inp=e.target.closest('input[type=file]');if(!inp)return;const id=inp.id.slice(4),f=inp.files[0];if(!f)return;const pv=$('opv-'+id);pv.textContent='Cargando foto…';
+ try{const r=await shrinkTo(f,LOCALPHOTO?360:1024,LOCALPHOTO?.6:.85);pend={id,blob:r.blob,url:LOCALPHOTO?r.url:null};const im=document.createElement('img');im.className='thumb';im.alt='Foto elegida';im.src=r.url;pv.textContent='';pv.append(im);if(!LOCALPHOTO){const n=document.createElement('div');n.className='mut';n.textContent='La foto se usa para calcular la porción; no se guarda.';pv.append(n)}}catch(err){pv.textContent='No pude abrir esa foto.'}});
 $('n-done').onclick=()=>{if($('n-done').dataset.slot)markSlot($('n-done').dataset.slot,true)};
 $('n-other').onclick=()=>{const id=$('n-done').dataset.slot;if(!id)return;document.querySelector('nav [data-tab=hoy]').click();otherOpen=id;renderSlots();const i=$('of-'+id);if(i){i.scrollIntoView({block:'center'});i.focus()}};
 document.querySelectorAll('.wb button').forEach(b=>b.onclick=()=>{const ml=+b.dataset.ml;if(ml<0){const d=now();saveDay(me,ymd(d),x=>{const i=x.items.map(i=>i.type).lastIndexOf('water');if(i>=0)x.items.splice(i,1)})}else addItem('water',ml+' ml de agua',{ml})});

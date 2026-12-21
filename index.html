@@ -31,6 +31,9 @@ header{background:var(--hd,var(--red));transition:background .6s;color:#fff;padd
 .top h1{font-size:26px}
 .st{margin-top:12px;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 12px;font-weight:600;font-size:15px}
 .slot.miss .h{color:#d93a2b}.miss-l{color:#d93a2b;font-weight:700;font-size:13px}
+.kbar{margin-top:10px;background:#5b0f0a;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;font-size:15px;border:2px solid #ffc233}
+.kmeter{margin-top:10px;font-size:14px;opacity:.95}.kmeter i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.3);margin-top:4px;overflow:hidden}.kmeter b{display:block;height:100%;background:#fff}
+.alarm{background:var(--card);border:2px solid var(--red);border-radius:14px;padding:14px;margin:12px 0}.alarm .quick{margin-bottom:0}
 .who{display:flex;background:rgba(0,0,0,.18);border-radius:14px;padding:4px}
 .who button{background:none;color:#fff;opacity:.8}
 .who button[aria-pressed=true]{background:#fff;color:var(--redd);opacity:1}
@@ -122,6 +125,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
    </div>
   </div>
   <div class="st" id="st" aria-live="polite"></div>
+  <div class="kbar" id="kbar" hidden role="alert"></div>
+  <div class="kmeter" id="kmeter"></div>
   <div class="hero">
    <div class="next" aria-live="polite">
     <div class="when" id="n-when">Cargando…</div>
@@ -153,6 +158,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 </div></nav>
 <main class="wrap">
  <section id="t-hoy">
+  <div class="alarm" id="alarm"><b>Para que el celular te avise a la hora de cada comida</b><p style="margin:6px 0 10px">Tocá tu nombre y elegí "Agregar todo" en el calendario. Te quedan alarmas todos los días: comidas, agua y gimnasio.</p><div class="quick"><a class="phb" style="text-decoration:none" href="recordatorios-oscar.ics" target="_blank">Alarmas de Oscar</a><a class="phb" style="text-decoration:none" href="recordatorios-jessica.ics" target="_blank">Alarmas de Jessica</a><button class="sec" id="alarm-ok">Ya las agregué</button></div></div>
   <div id="d-tip"></div>
   <h3>El día de hoy</h3>
   <div id="slots"></div>
@@ -212,6 +218,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
     <label>Cintura inicial (cm)<input type="number" step="0.5" inputmode="decimal" id="pf-waist"></label>
     <label>Peso meta (kg)<input type="number" step="0.1" inputmode="decimal" id="pf-gkg"></label>
     <label>Cintura meta (cm)<input type="number" step="0.5" inputmode="decimal" id="pf-gwaist"></label>
+    <label>Calorías por día (meta)<input type="number" step="50" inputmode="numeric" id="pf-kcal"></label>
     <label>Agua por día (ml)<input type="number" step="250" inputmode="numeric" id="pf-water"></label>
    </div>
    <p style="margin:14px 0 6px;font-size:14px;color:var(--mut)">Días de gimnasio</p>
@@ -242,14 +249,14 @@ const CENAS=[
  ['Pizza casera: masa fina, mucha salsa, mozzarella, tomate y verduras','Noche libre: acá entra la cerveza (2 latas como máximo)'],
  ['Asado o parrilla: pollo, bondiola o vacío + ensaladas','Primero ensalada, después carne. Una o dos empanadas al horno si hay ganas, sin pan']];
 const PLAN={
- oscar:{name:'Oscar',water:2500,gkg:95,gwaist:102,gym:[1,3,5],slots:[
+ oscar:{name:'Oscar',water:2500,kcal:2200,gkg:95,gwaist:102,gym:[1,3,5],slots:[
   {id:'o1',kc:120,h:'06:00',k:'Al levantarte',food:'Creatina con agua + 1 fruta o 1 huevo duro'},
   {id:'o2',kc:350,h:'07:30',k:'Desayuno con el mate',food:'2 tostadas integrales con queso blanco y 2 fetas de jamón cocido, o 2 huevos duros',alt:'Yogur natural con avena; sándwich integral con queso y tomate'},
   {id:'o3',kc:700,h:'12:30',k:'Almuerzo (vianda)',food:'Doble porción de pollo o carne + ensalada grande + porción chica de arroz o papa hervida. Nada de papas fritas ni puré.',alt:'Milanesa al horno con ensalada; guiso de lentejas; wok de pollo y verduras'},
   {id:'o4',kc:250,h:'15:00',k:'Merienda con el mate',food:'1 fruta + un puñado de maní sin sal (en vez de las masitas)',alt:'Banana + yogur; 2 tostadas con queso; barrita de cereal sin baño'},
   {id:'o5',kc:200,h:'18:30',k:'Antes del gimnasio',food:'Banana o sándwich chico de pan integral con queso',gymOnly:true},
   {id:'o6',kc:650,h:'21:30',k:'Cena',food:'CENA',note:'Servite más proteína: un cuarto largo del plato.'}]},
- jessica:{name:'Jessica',water:2000,gkg:59,gwaist:80,gym:[2,4],slots:[
+ jessica:{name:'Jessica',water:2000,kcal:1700,gkg:59,gwaist:80,gym:[2,4],slots:[
   {id:'j1',kc:0,h:'07:00',k:'Al levantarte',food:'Levotiroxina con un vaso de agua sola. Esperá 30 a 60 minutos antes del mate o la comida.'},
   {id:'j2',kc:300,h:'07:45',k:'Desayuno con el mate',food:'2 huevos revueltos + 1 tostada integral o de salvado',alt:'Tostada con queso blanco y tomate + 1 fruta; yogur natural con avena y banana'},
   {id:'j3',kc:450,h:'12:30',k:'Almuerzo (vianda)',food:'Pollo a la plancha o al horno + ensalada grande (lechuga, tomate, zanahoria, huevo)',alt:'Milanesa al horno + ensalada; carne magra con calabaza al horno; tarta de verdura + ensalada'},
@@ -265,7 +272,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');profiles=o.profiles||{};
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({profiles,days,meds}))}catch(e){if(e?.name==='QuotaExceededError'){for(const d of Object.values(days).sort((a,b)=>a.date<b.date?-1:1).slice(0,20))for(const i of d.items)delete i.photo;try{localStorage.setItem(KEY,JSON.stringify({profiles,days,meds}));flash('Se llenó el espacio: borré las fotos más viejas.',5000);return}catch(e2){}}if(canStore){canStore=false;flash('Este navegador no deja guardar datos. Abrí el link en Chrome o Safari.',6000)}}}
 const local={}; // fallback when db missing
 const now=()=>new Date();
-const prof=w=>{const p=PLAN[w],s=profiles[w]||{};return{water:s.water||p.water,gkg:s.gkg??p.gkg,gwaist:s.gwaist??p.gwaist,gym:s.gym||p.gym,start:s.start||'',kg:s.kg,waist:s.waist,times:s.times||{}}};
+const prof=w=>{const p=PLAN[w],s=profiles[w]||{};return{kcal:s.kcal||p.kcal,water:s.water||p.water,gkg:s.gkg??p.gkg,gwaist:s.gwaist??p.gwaist,gym:s.gym||p.gym,start:s.start||'',kg:s.kg,waist:s.waist,times:s.times||{}}};
 const slotsFor=(w,d)=>{const p=prof(w),gymDay=p.gym.includes(d.getDay());return PLAN[w].slots.filter(s=>!s.gymOnly||gymDay).map(s=>{const o={...s,h:p.times[s.id]||s.h};if(s.food==='CENA'){const c=CENAS[d.getDay()];o.food=c[0];o.alt=[s.note,c[1]].filter(Boolean).join(' ')}if(s.gymExtra&&gymDay)o.alt=[o.alt,s.gymExtra].filter(Boolean).join(' · ');return o}).sort((a,b)=>toMin(a.h)-toMin(b.h))};
 const dayId=(w,date)=>w+'_'+date;
 const getDay=(w,date)=>days[dayId(w,date)]||{who:w,date,items:[],done:{}};
@@ -294,7 +301,9 @@ function issues(){const d=now(),m=d.getHours()*60+d.getMinutes(),day=getDay(me,y
  const dw=d.getDay(),beer=day.items.filter(i=>i.type==='beer').length;if(beer&&dw>=1&&dw<=4)out.push('cerveza en día de semana');else if(beer>2)out.push('más de 2 cervezas');
  if(day.items.some(i=>i.type==='snack'))out.push('hubo tentación');
  return out}
-function renderHero(){const is=issues(),hd=is.length===0?['#0f9a68','#0b7a52']:is.length===1?['#d9771a','#a85710']:['#d93a2b','#a92a1e'];const H=document.querySelector('header');H.style.setProperty('--hd',hd[0]);H.style.setProperty('--redd',hd[1]);
+function renderHero(){const is=issues(),kc=dayKcal(getDay(me,ymd(now()))),kg=prof(me).kcal,over=kc>kg,hd=over?['#b3261e','#8a1c16']:is.length===0?['#0f9a68','#0b7a52']:is.length===1?['#d9771a','#a85710']:['#d93a2b','#a92a1e'];const H=document.querySelector('header');H.style.setProperty('--hd',hd[0]);H.style.setProperty('--redd',hd[1]);
+ $('kbar').hidden=!over;if(over){$('kbar').textContent='Te pasaste de calorías: llevás '+kc.toLocaleString('es-AR')+' de '+kg.toLocaleString('es-AR')+' kcal (+'+(kc-kg).toLocaleString('es-AR')+'). Lo que queda del día: solo verduras, proteína magra y agua.';if(alertsOn&&!seen('np-k-'+me+ymd(now())))notify('Te pasaste de calorías','Llevás '+kc+' de '+kg+' kcal hoy.')}
+ $('kmeter').innerHTML=`Calorías de hoy: ≈ ${kc.toLocaleString('es-AR')} de ${kg.toLocaleString('es-AR')} kcal<i><b style="width:${Math.min(100,kc/kg*100)}%"></b></i>`;
  $('st').textContent=is.length?'Ojo: '+is.join(', ')+'.':'Vas bien hoy. ¡Seguí así!';const n=nextSlot();$('n-when').textContent=n.label;$('n-title').textContent=n.s.k;$('n-food').textContent=n.s.food;$('n-alt').textContent=n.s.alt?('Para variar: '+n.s.alt):'';
  $('n-done').dataset.slot=n.tomorrow?'':n.s.id;$('n-done').hidden=!!n.tomorrow;$('n-other').hidden=!!n.tomorrow;
  const p=prof(me),ml=waterToday(me);$('w-ml').textContent=ml.toLocaleString('es-AR')+' ml';$('w-goal').textContent='de '+p.water.toLocaleString('es-AR')+' ml';$('g-fill').style.height=Math.min(100,ml/p.water*100)+'%'}
@@ -367,7 +376,7 @@ function renderWeek(){const rows=[],d=now();for(let i=6;i>=0;i--){const x=new Da
  $('week').innerHTML=`<div class="scroll"><table><thead><tr><th>Día</th><th>Plan</th><th>Agua</th><th>kcal</th><th>Extras</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function renderProfileForm(){const p=prof(me),s=profiles[me]||{};
  $('pf-start').value=s.start||ymd(now());$('pf-kg').value=s.kg??'';$('pf-kg').placeholder=me==='oscar'?'105.5':'59';
- $('pf-waist').value=s.waist??'';$('pf-gkg').value=p.gkg??'';$('pf-gwaist').value=p.gwaist??'';$('pf-water').value=p.water;
+ $('pf-waist').value=s.waist??'';$('pf-gkg').value=p.gkg??'';$('pf-gwaist').value=p.gwaist??'';$('pf-water').value=p.water;$('pf-kcal').value=p.kcal;
  $('pf-days').innerHTML=[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" id="pf-d${i}" value="${i}"${p.gym.includes(i)?' checked':''}>${DIAS[i].slice(0,3)}</label>`).join('');
  $('pf-times').innerHTML=PLAN[me].slots.map(sl=>`<label>${esc(sl.k)}<input type="time" id="pf-t-${sl.id}" value="${esc(p.times[sl.id]||sl.h)}"></label>`).join('')}
 let lastTab='hoy';
@@ -396,7 +405,7 @@ $('mf').onsubmit=async e=>{e.preventDefault();const kg=parseFloat($('m-kg').valu
 $('m-list').onclick=async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;meds=meds.filter(x=>x.id!==b.dataset.mdel);persist();renderProgress();if(db)try{await db.doc('medidas/'+b.dataset.mdel).delete()}catch(err){}};
 $('pf').onsubmit=async e=>{e.preventDefault();const n=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
  const times={};for(const sl of PLAN[me].slots){const v=$('pf-t-'+sl.id).value;if(v&&v!==sl.h)times[sl.id]=v}
- const p={who:me,start:$('pf-start').value,kg:n('pf-kg'),waist:n('pf-waist'),gkg:n('pf-gkg'),gwaist:n('pf-gwaist'),water:n('pf-water')||PLAN[me].water,gym:[0,1,2,3,4,5,6].filter(i=>$('pf-d'+i).checked),times};
+ const p={who:me,start:$('pf-start').value,kg:n('pf-kg'),waist:n('pf-waist'),gkg:n('pf-gkg'),gwaist:n('pf-gwaist'),water:n('pf-water')||PLAN[me].water,kcal:n('pf-kcal')||PLAN[me].kcal,gym:[0,1,2,3,4,5,6].filter(i=>$('pf-d'+i).checked),times};
  profiles[me]=p;persist();renderAll();$('pf-status').textContent='Guardado';
  if(db)try{await db.doc('perfiles/'+me).set(p);$('pf-status').textContent='Guardado'}catch(err){$('pf-status').textContent='No se pudo guardar'}else $('pf-status').textContent='Guardado solo en esta pantalla'};
 
@@ -423,7 +432,9 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
-const VER='1797870509';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
+$('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
+const VER='1797870781';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

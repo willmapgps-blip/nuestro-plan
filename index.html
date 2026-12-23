@@ -42,6 +42,7 @@ details.dh{border-bottom:1px solid var(--line);padding:4px 0}details.dh summary{
 .daynav{display:flex;align-items:center;gap:8px;margin:24px 0 6px}.daynav h3{margin:0;flex:1;text-align:center;font-size:20px}.daynav button{background:var(--card);border:1px solid var(--line);min-width:48px}
 .pastnote{background:#fff4d6;color:#5a4300;border-radius:10px;padding:8px 12px;font-size:14px}
 .mic{background:var(--blue);color:#fff;flex:none;min-width:48px;padding:0 12px}.mic.on{background:#d93a2b;animation:pl 1s infinite}@keyframes pl{50%{opacity:.6}}@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+textarea.big{min-height:96px;resize:vertical;line-height:1.4;overflow:hidden}.logf{align-items:flex-start}.logf .mic{background:var(--blue);min-height:48px}.logf .mic.on{background:#d93a2b}
 .who{display:flex;background:rgba(0,0,0,.18);border-radius:14px;padding:4px}
 .who button{background:none;color:#fff;opacity:.8}
 .who button[aria-pressed=true]{background:#fff;color:var(--redd);opacity:1}
@@ -179,7 +180,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
    <button data-q="snack">Me tenté con algo</button>
   </div>
   <form class="logf" id="logf">
-   <input id="log-text" placeholder="Ej: comí una milanesa al horno con ensalada" aria-label="Qué hiciste o comiste" autocomplete="off">
+   <textarea id="log-text" class="big" rows="3" placeholder="Ej: comí una milanesa al horno con ensalada" aria-label="Qué hiciste o comiste" autocomplete="off"></textarea>
    <button type="button" class="mic" data-mic="log-text" aria-label="Dictar por voz">🎤</button>
    <button type="submit">Anotar</button>
   </form>
@@ -338,7 +339,7 @@ function slotInfo(day,s){const it=day.items.find(i=>i.slot===s.id);let h='';
  if(it){const pl=POR.find(x=>+x[0]===+(it.por||1));h+=`<div class="kc">${it.other?'Comiste: '+esc(it.other)+' · ':''}${it.por&&+it.por!==1?esc(pl?.[1]||'')+' · ':''}${it.kcal!=null?'≈ '+esc(it.kcal)+' kcal':(it.pending?'Calculando calorías…':'Calorías sin calcular')}</div>`;if(okImg(it.photo))h+=`<img class="thumb" src="${it.photo}" alt="Foto de lo que comiste">`}
  else h+=`<div class="kc" style="color:var(--mut)">Plan ≈ ${s.kc} kcal</div>`;
  if(otherOpen===s.id){const por=String(it?.por||1);
-  h+=`<form class="of" data-of="${s.id}"><div class="logf"><input id="of-${s.id}" value="${esc(it?.other||'')}" placeholder="¿Qué comiste? Escribí o tocá el micrófono" aria-label="Qué comiste" autocomplete="off"><button type="button" class="mic" data-mic="of-${s.id}" aria-label="Dictar por voz">🎤</button></div><div class="ofr"><select id="op-${s.id}" aria-label="Porción">${POR.map(x=>`<option value="${x[0]}"${x[0]===por?' selected':''}>${x[1]}</option>`).join('')}</select><label class="phb">Sacar foto o elegir archivo<input type="file" accept="image/*" id="oph-${s.id}" hidden></label></div><div id="opv-${s.id}"></div><div class="ofr"><button type="submit" class="go">Guardar</button><button type="button" class="no" data-cancel="1">Cancelar</button>${it?`<button type="button" class="no" data-unmark="${s.id}">Borrar</button>`:''}</div></form>`}
+  h+=`<form class="of" data-of="${s.id}"><div class="logf"><textarea id="of-${s.id}" class="big" rows="3" placeholder="¿Qué comiste? Escribí o tocá el micrófono" aria-label="Qué comiste" autocomplete="off">${esc(it?.other||'')}</textarea><button type="button" class="mic" data-mic="of-${s.id}" aria-label="Dictar por voz">🎤</button></div><div class="ofr"><select id="op-${s.id}" aria-label="Porción">${POR.map(x=>`<option value="${x[0]}"${x[0]===por?' selected':''}>${x[1]}</option>`).join('')}</select><label class="phb">Sacar foto o elegir archivo<input type="file" accept="image/*" id="oph-${s.id}" hidden></label></div><div id="opv-${s.id}"></div><div class="ofr"><button type="submit" class="go">Guardar</button><button type="button" class="no" data-cancel="1">Cancelar</button>${it?`<button type="button" class="no" data-unmark="${s.id}">Borrar</button>`:''}</div></form>`}
  else h+=`<button class="oth" data-other="${s.id}">${it?'Editar':'Comí otra cosa'}</button>`;
  return h}
 function shrinkTo(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,url:c.toDataURL('image/jpeg',q)}):rej(),'image/jpeg',q)};img.onerror=rej;img.src=u})}
@@ -351,7 +352,8 @@ function saveOther(id,text,por,photo){const d=vd(),date=ymd(d),sl=slotsFor(me,d)
  const REFINE=false,LOCALPHOTO=true;function refineKcal(){}
 function renderDayNav(){const d=vd(),lbl=dayOff===0?'El día de hoy':dayOff===1?'Ayer, '+DIAS[d.getDay()].toLowerCase()+' '+d.getDate()+'/'+(d.getMonth()+1):DIAS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);$('dlabel').textContent=lbl;$('dnext').disabled=dayOff===0;$('dprev').disabled=dayOff>=14;
  $('dpast').innerHTML=dayOff?'<div class="pastnote">Estás cargando un día anterior. Marcá o corregí lo que comiste y después volvé a hoy con ▶.</div>':'';$('feedh').textContent=dayOff?'Lo que anotaste ese día':'Lo que anotaste hoy'}
-function renderSlots(){const keep=otherOpen&&$('of-'+otherOpen)?{id:otherOpen,t:$('of-'+otherOpen).value,p:$('op-'+otherOpen).value,f:document.activeElement?.id===('of-'+otherOpen)}:null;try{renderSlots0()}finally{if(keep&&$('of-'+keep.id)){$('of-'+keep.id).value=keep.t;$('op-'+keep.id).value=keep.p;if(keep.f)$('of-'+keep.id).focus();if(pend?.id===keep.id){const im=document.createElement('img');im.className='thumb';im.src=pend.url||URL.createObjectURL(pend.blob);$('opv-'+keep.id).append(im)}}}}
+let slotsDue=false;const unfocus=()=>{const a=document.activeElement;if(a?.matches?.('textarea.big'))a.blur()};document.addEventListener('submit',unfocus,true);document.addEventListener('click',e=>{if(e.target.closest('button,[data-slot],[data-other],[data-unmark],label')&&!e.target.closest('[data-mic]'))unfocus()},true);document.addEventListener('focusout',e=>{if(slotsDue&&e.target.matches?.('textarea.big')){setTimeout(()=>{if(slotsDue&&!document.activeElement?.matches?.('textarea.big')){slotsDue=false;renderSlots()}},300)}});
+function renderSlots(){if(!window._forceSlots&&document.activeElement?.matches?.('#slots textarea.big')){slotsDue=true;return}slotsDue=false;const keep=otherOpen&&$('of-'+otherOpen)?{id:otherOpen,t:$('of-'+otherOpen).value,p:$('op-'+otherOpen).value,f:document.activeElement?.id===('of-'+otherOpen)}:null;try{renderSlots0()}finally{if(keep&&$('of-'+keep.id)){$('of-'+keep.id).value=keep.t;$('op-'+keep.id).value=keep.p;if(keep.f)$('of-'+keep.id).focus();if(pend?.id===keep.id){const im=document.createElement('img');im.className='thumb';im.src=pend.url||URL.createObjectURL(pend.blob);$('opv-'+keep.id).append(im)}}}}
 function renderSlots0(){const d=vd(),m=dayOff?-1:d.getHours()*60+d.getMinutes(),today=getDay(me,ymd(d)),sl=slotsFor(me,d),n=dayOff?{s:{},tomorrow:true}:nextSlot();renderDayNav();
  $('slots').innerHTML=sl.map(s=>`<div class="slot${today.done[s.id]?' done':''}${!today.done[s.id]&&m-toMin(s.h)>60?' miss':''}${n.s.id===s.id&&!n.tomorrow?' now':''}"><div class="h">${s.h}</div><div><div class="k">${esc(s.k)}${!today.done[s.id]&&m-toMin(s.h)>60?' <span class="miss-l">· Atrasado</span>':''}</div><div>${esc(s.food)}</div>${s.alt?`<div class="mut">${esc(s.alt)}</div>`:''}${slotInfo(today,s)}</div><button class="chk" data-slot="${s.id}" aria-label="Marcar ${esc(s.k)} como hecho">${today.done[s.id]?'✓':''}</button></div>`).join('');
  const dw=d.getDay(),tips=[];if(dayOff){$('d-tip').innerHTML='';return}
@@ -460,6 +462,10 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
+const grow=t=>{t.style.height='auto';t.style.height=Math.max(96,t.scrollHeight+2)+'px'};
+document.addEventListener('input',e=>{if(e.target.matches?.('textarea.big'))grow(e.target)});
+document.addEventListener('focusin',e=>{if(e.target.matches?.('textarea.big'))grow(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.matches?.('textarea.big')){e.preventDefault();e.target.form?.requestSubmit()}});
 $('dhist').addEventListener('click',e=>{const b=e.target.closest('[data-goday]');if(!b)return;const off=Math.round((new Date(ymd(now())+'T12:00')-new Date(b.dataset.goday+'T12:00'))/864e5);if(off<1||off>14)return flash('Solo se pueden editar los últimos 14 días.');dayOff=off;otherOpen=null;document.querySelector('nav [data-tab=hoy]').click();renderSlots();renderFeed();$('dlabel').scrollIntoView({block:'start'})});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let rec=null,recT=null;
@@ -481,7 +487,7 @@ $('dnext').onclick=()=>{if(dayOff>0){dayOff--;otherOpen=null;pend=null;renderSlo
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1798035640';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1798035814';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen&&!document.activeElement?.matches?.('textarea,input')){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

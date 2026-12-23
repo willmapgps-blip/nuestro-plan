@@ -397,7 +397,7 @@ function renderDays(){const today=ymd(now()),fd=x=>{const z=new Date(x+'T12:00')
  const ds=Object.values(days).filter(d=>d&&d.who===me&&d.date<today&&d.items?.length).sort((a,b)=>a.date<b.date?1:-1).slice(0,60);
  $('dhist').innerHTML=ds.length?ds.map(d=>{const z=new Date(d.date+'T12:00'),sl=slotsFor(me,z),done=sl.filter(s=>d.done?.[s.id]).length,wat=d.items.filter(i=>i.type==='water').reduce((a,i)=>a+(i.ml||0),0),kc=dayKcal(d),gym=d.items.some(i=>i.type==='gym');
   const its=d.items.filter(i=>i.type!=='water').sort((a,b)=>a.ts-b.ts);
-  return `<details class="dh"><summary><b>${esc(fd(d.date))}</b> <span class="mut">· ${done}/${sl.length} comidas · ${(wat/1000).toFixed(1).replace('.',',')} l de agua${kc?' · ≈ '+kc.toLocaleString('es-AR')+' kcal':''}${gym?' · Gimnasio':''}</span></summary><ul class="feed">${its.length?its.map(i=>`<li><span class="t">${esc(i.t)}</span><span class="tag">${esc(TAGS[i.type]||'Nota')}</span><span>${esc(i.text)}${i.kcal?` <span class="kc">≈ ${esc(i.kcal)} kcal</span>`:''}${okImg(i.photo)?`<img class="thumb" src="${i.photo}" alt="Foto">`:''}</span></li>`).join(''):'<li class="mut">Solo agua ese día.</li>'}</ul></details>`}).join(''):'<p class="mut">Todavía no hay días anteriores anotados. Mañana vas a ver acá lo de hoy.</p>'}
+  return `<details class="dh"><summary><b>${esc(fd(d.date))}</b> <span class="mut">· ${done}/${sl.length} comidas · ${(wat/1000).toFixed(1).replace('.',',')} l de agua${kc?' · ≈ '+kc.toLocaleString('es-AR')+' kcal':''}${gym?' · Gimnasio':''}</span></summary><ul class="feed">${its.length?its.map(i=>`<li><span class="t">${esc(i.t)}</span><span class="tag">${esc(TAGS[i.type]||'Nota')}</span><span>${esc(i.text)}${i.kcal?` <span class="kc">≈ ${esc(i.kcal)} kcal</span>`:''}${okImg(i.photo)?`<img class="thumb" src="${i.photo}" alt="Foto">`:''}</span></li>`).join(''):'<li class="mut">Solo agua ese día.</li>'}</ul><button class="sec" data-goday="${esc(d.date)}" style="margin-bottom:10px">Editar o agregar en este día</button></details>`}).join(''):'<p class="mut">Todavía no hay días anteriores anotados. Mañana vas a ver acá lo de hoy.</p>'}
 function renderWeek(){const rows=[],d=now();for(let i=6;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);const day=getDay(me,ymd(x)),sl=slotsFor(me,x),done=sl.filter(s=>day.done[s.id]).length,wat=day.items.filter(i=>i.type==='water').reduce((a,i)=>a+(i.ml||0),0),gym=day.items.some(i=>i.type==='gym'),beer=day.items.filter(i=>i.type==='beer').length;
  rows.push(`<tr><td>${DIAS[x.getDay()].slice(0,3)} ${x.getDate()}</td><td>${done}/${sl.length} comidas</td><td>${(wat/1000).toFixed(1)} l</td><td>${dayKcal(day)?'≈ '+dayKcal(day):''}</td><td>${gym?'Gimnasio':''}${beer?(gym?' · ':'')+beer+' cerveza'+(beer>1?'s':''):''}</td></tr>`)}
  $('week').innerHTML=`<div class="scroll"><table><thead><tr><th>Día</th><th>Plan</th><th>Agua</th><th>kcal</th><th>Extras</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
@@ -460,21 +460,28 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micTarget=null;
-function micClick(btn){const tgt=btn.dataset.mic,i=$(tgt);if(!i)return;
- if(rec){try{rec.stop()}catch(e){}return}
- if(!SR){i.focus();flash('Tocá el micrófono del teclado y hablá: se escribe solo.',4000);return}
- try{rec=new SR();rec.lang='es-AR';rec.interimResults=true;rec.continuous=false;micTarget=tgt;const base=i.value?i.value+' ':'';btn.classList.add('on');
-  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;i.value=base+t};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')flash('Sin permiso para el micrófono. Usá el micrófono del teclado.',4000);else if(e.error!=='no-speech'&&e.error!=='aborted')flash('No pude escuchar. Probá con el micrófono del teclado.',4000)};
-  rec.onend=()=>{btn.classList.remove('on');rec=null};rec.start()}catch(e){rec=null;btn.classList.remove('on');i.focus();flash('Tocá el micrófono del teclado y hablá.',4000)}}
+$('dhist').addEventListener('click',e=>{const b=e.target.closest('[data-goday]');if(!b)return;const off=Math.round((new Date(ymd(now())+'T12:00')-new Date(b.dataset.goday+'T12:00'))/864e5);if(off<1||off>14)return flash('Solo se pueden editar los últimos 14 días.');dayOff=off;otherOpen=null;document.querySelector('nav [data-tab=hoy]').click();renderSlots();renderFeed();$('dlabel').scrollIntoView({block:'start'})});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let rec=null,recT=null;
+function micReset(){clearTimeout(recT);recT=null;if(rec){const x=rec;rec=null;try{x.onresult=x.onerror=x.onend=null;x.abort()}catch(e){}}document.querySelectorAll('.mic.on').forEach(b=>b.classList.remove('on'))}
+function kbHint(i){i.focus();flash('Tocá el micrófono 🎤 del teclado (abajo) y hablá: se escribe solo.',5000)}
+function micClick(btn){const i=$(btn.dataset.mic);if(!i)return;
+ if(rec){micReset();return}
+ if(!SR||IOS){kbHint(i);return}
+ try{rec=new SR();rec.lang='es-AR';rec.interimResults=true;rec.continuous=false;const base=i.value?i.value+' ':'';btn.classList.add('on');let got=false;
+  rec.onresult=e=>{got=true;let t='';for(const r of e.results)t+=r[0].transcript;i.value=base+t};
+  rec.onerror=e=>{micReset();if(e.error!=='no-speech'&&e.error!=='aborted')kbHint(i)};
+  rec.onend=()=>micReset();
+  recT=setTimeout(()=>{const g=got;micReset();if(!g)kbHint(i)},12000);
+  rec.start()}catch(e){micReset();kbHint(i)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)micReset()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mic]');if(b){e.preventDefault();micClick(b)}});
 $('dprev').onclick=()=>{if(dayOff<14){dayOff++;otherOpen=null;pend=null;renderSlots();renderFeed()}};
 $('dnext').onclick=()=>{if(dayOff>0){dayOff--;otherOpen=null;pend=null;renderSlots();renderFeed()}};
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1798034739';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1798035640';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }

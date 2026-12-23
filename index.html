@@ -39,6 +39,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .mrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.mrow b{font-family:Outfit;min-width:84px}.mrow span{flex:1}
 details.dh{border-bottom:1px solid var(--line);padding:4px 0}details.dh summary{cursor:pointer;padding:10px 0;min-height:44px;list-style-position:outside}details.dh .feed{margin:0 0 8px}
 .dh .thumb{width:72px;height:72px}
+.daynav{display:flex;align-items:center;gap:8px;margin:24px 0 6px}.daynav h3{margin:0;flex:1;text-align:center;font-size:20px}.daynav button{background:var(--card);border:1px solid var(--line);min-width:48px}
+.pastnote{background:#fff4d6;color:#5a4300;border-radius:10px;padding:8px 12px;font-size:14px}
+.mic{background:var(--blue);color:#fff;flex:none;min-width:48px;padding:0 12px}.mic.on{background:#d93a2b;animation:pl 1s infinite}@keyframes pl{50%{opacity:.6}}@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
 .who{display:flex;background:rgba(0,0,0,.18);border-radius:14px;padding:4px}
 .who button{background:none;color:#fff;opacity:.8}
 .who button[aria-pressed=true]{background:#fff;color:var(--redd);opacity:1}
@@ -165,7 +168,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
  <section id="t-hoy">
   <div class="alarm" id="alarm"><b>Para que el celular te avise a la hora de cada comida</b><p style="margin:6px 0 10px">Tocá tu nombre. Se abre el Calendario: <b>desactivá "Quitar alertas"</b> y tocá <b>Suscribirse</b>. Te suenan todos los días las comidas, el agua y el gimnasio, aunque la app esté cerrada.</p><div class="quick"><a class="phb" style="text-decoration:none" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-oscar.ics">Alarmas de Oscar</a><a class="phb" style="text-decoration:none" href="webcal://willmapgps-blip.github.io/nuestro-plan/recordatorios-jessica.ics">Alarmas de Jessica</a><button class="sec" id="alarm-ok">Ya las agregué</button></div><p class="mut" style="margin:10px 0 0">¿No se abrió nada? Copiá el link y pegalo en Safari: <button class="oth" data-cp="oscar">Copiar link de Oscar</button> · <button class="oth" data-cp="jessica">Copiar link de Jessica</button></p></div>
   <div id="d-tip"></div>
-  <h3>El día de hoy</h3>
+  <div class="daynav"><button id="dprev" aria-label="Día anterior">◀</button><h3 id="dlabel">El día de hoy</h3><button id="dnext" aria-label="Día siguiente" disabled>▶</button></div>
+  <div id="dpast"></div>
   <div id="slots"></div>
   <h3>Contá qué hiciste</h3>
   <div class="quick" id="quick">
@@ -176,9 +180,10 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
   </div>
   <form class="logf" id="logf">
    <input id="log-text" placeholder="Ej: comí una milanesa al horno con ensalada" aria-label="Qué hiciste o comiste" autocomplete="off">
+   <button type="button" class="mic" data-mic="log-text" aria-label="Dictar por voz">🎤</button>
    <button type="submit">Anotar</button>
   </form>
-  <h3>Lo que anotaste hoy</h3>
+  <h3 id="feedh">Lo que anotaste hoy</h3>
   <p class="mut">Todo se guarda solo en este celular. Usá siempre el mismo navegador.</p>
   <ul class="feed" id="feed"></ul>
  </section>
@@ -285,6 +290,7 @@ const now=()=>new Date();
 const prof=w=>{const p=PLAN[w],s=profiles[w]||{};return{height:s.height||p.height,kcal:s.kcal||p.kcal,water:s.water||p.water,gkg:s.gkg??p.gkg,gwaist:s.gwaist??p.gwaist,gym:s.gym||p.gym,start:s.start||'',kg:s.kg,waist:s.waist,times:s.times||{}}};
 const slotsFor=(w,d)=>{const p=prof(w),gymDay=p.gym.includes(d.getDay());return PLAN[w].slots.filter(s=>!s.gymOnly||gymDay).map(s=>{const o={...s,h:p.times[s.id]||s.h};if(s.food==='CENA'){const c=CENAS[d.getDay()];o.food=c[0];o.alt=[s.note,c[1]].filter(Boolean).join(' ')}if(s.gymExtra&&gymDay)o.alt=[o.alt,s.gymExtra].filter(Boolean).join(' · ');return o}).sort((a,b)=>toMin(a.h)-toMin(b.h))};
 const dayId=(w,date)=>w+'_'+date;
+let dayOff=0;const vd=()=>{const d=now();if(dayOff){d.setDate(d.getDate()-dayOff);d.setHours(23,59,0,0)}return d};
 const getDay=(w,date)=>days[dayId(w,date)]||{who:w,date,items:[],done:{}};
 
 // ---- writes, one at a time per doc
@@ -294,7 +300,7 @@ function saveDay(w,date,mut){
  if(!db)return;
  queues[id]=(queues[id]||Promise.resolve()).then(()=>db.doc('dias/'+id).set(days[id])).catch(e=>flash('No se pudo guardar: '+(e?.code||'error')));
 }
-function addItem(type,text,extra){const d=now();saveDay(me,ymd(d),x=>{x.items.push({id:Math.random().toString(36).slice(2,9),t:hm(d),ts:d.getTime(),type,text,...extra})})}
+function addItem(type,text,extra){const d=type==='water'?now():vd();saveDay(me,ymd(d),x=>{x.items.push({id:Math.random().toString(36).slice(2,9),t:hm(d),ts:d.getTime(),type,text,...extra})})}
 
 // ---- render
 function renderWho(){for(const w of['oscar','jessica'])$('w-'+w).setAttribute('aria-pressed',w===me);$('p-title').textContent='Progreso de '+PLAN[me].name;$('pf-title').textContent='Datos de inicio de '+PLAN[me].name}
@@ -332,27 +338,29 @@ function slotInfo(day,s){const it=day.items.find(i=>i.slot===s.id);let h='';
  if(it){const pl=POR.find(x=>+x[0]===+(it.por||1));h+=`<div class="kc">${it.other?'Comiste: '+esc(it.other)+' · ':''}${it.por&&+it.por!==1?esc(pl?.[1]||'')+' · ':''}${it.kcal!=null?'≈ '+esc(it.kcal)+' kcal':(it.pending?'Calculando calorías…':'Calorías sin calcular')}</div>`;if(okImg(it.photo))h+=`<img class="thumb" src="${it.photo}" alt="Foto de lo que comiste">`}
  else h+=`<div class="kc" style="color:var(--mut)">Plan ≈ ${s.kc} kcal</div>`;
  if(otherOpen===s.id){const por=String(it?.por||1);
-  h+=`<form class="of" data-of="${s.id}"><input id="of-${s.id}" value="${esc(it?.other||'')}" placeholder="¿Qué comiste? Ej: verduras asadas con pollo" aria-label="Qué comiste" autocomplete="off"><div class="ofr"><select id="op-${s.id}" aria-label="Porción">${POR.map(x=>`<option value="${x[0]}"${x[0]===por?' selected':''}>${x[1]}</option>`).join('')}</select><label class="phb">Sacar foto o elegir archivo<input type="file" accept="image/*" id="oph-${s.id}" hidden></label></div><div id="opv-${s.id}"></div><div class="ofr"><button type="submit" class="go">Guardar</button><button type="button" class="no" data-cancel="1">Cancelar</button>${it?`<button type="button" class="no" data-unmark="${s.id}">Borrar</button>`:''}</div></form>`}
+  h+=`<form class="of" data-of="${s.id}"><div class="logf"><input id="of-${s.id}" value="${esc(it?.other||'')}" placeholder="¿Qué comiste? Escribí o tocá el micrófono" aria-label="Qué comiste" autocomplete="off"><button type="button" class="mic" data-mic="of-${s.id}" aria-label="Dictar por voz">🎤</button></div><div class="ofr"><select id="op-${s.id}" aria-label="Porción">${POR.map(x=>`<option value="${x[0]}"${x[0]===por?' selected':''}>${x[1]}</option>`).join('')}</select><label class="phb">Sacar foto o elegir archivo<input type="file" accept="image/*" id="oph-${s.id}" hidden></label></div><div id="opv-${s.id}"></div><div class="ofr"><button type="submit" class="go">Guardar</button><button type="button" class="no" data-cancel="1">Cancelar</button>${it?`<button type="button" class="no" data-unmark="${s.id}">Borrar</button>`:''}</div></form>`}
  else h+=`<button class="oth" data-other="${s.id}">${it?'Editar':'Comí otra cosa'}</button>`;
  return h}
 function shrinkTo(file,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res({blob:b,url:c.toDataURL('image/jpeg',q)}):rej(),'image/jpeg',q)};img.onerror=rej;img.src=u})}
 const dayKcal=day=>day.items.reduce((a,i)=>a+(i.kcal||0),0);
-function saveOther(id,text,por,photo){const d=now(),date=ymd(d),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl||(!text&&!photo))return;const old=getDay(me,date).items.find(i=>i.slot===id);
+function saveOther(id,text,por,photo){const d=vd(),date=ymd(d),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl||(!text&&!photo))return;const old=getDay(me,date).items.find(i=>i.slot===id);
  const iid=old?.id||Math.random().toString(36).slice(2,9);let kc=text?kcalOf(text):null;if(kc!=null)kc=Math.round(kc*por/10)*10;otherOpen=null;
  const keepPhoto=photo?.url||old?.photo;const wantAI=REFINE&&(text||photo?.blob);
- saveDay(me,date,x=>{x.done[id]=true;x.items=x.items.filter(i=>i.slot!==id);const it={id:iid,t:old?.t||hm(d),ts:old?.ts||d.getTime(),type:'meal',text:sl.k+': '+(text||'(foto)'),other:text||'(foto)',slot:id,kcal:kc,por};if(LOCALPHOTO&&keepPhoto)it.photo=keepPhoto;if(wantAI&&kc==null)it.pending=true;x.items.push(it)});
+ saveDay(me,date,x=>{x.done[id]=true;x.items=x.items.filter(i=>i.slot!==id);const it={id:iid,t:old?.t||(dayOff?sl.h:hm(d)),ts:old?.ts||(dayOff?new Date(ymd(d)+'T'+sl.h).getTime():d.getTime()),type:'meal',text:sl.k+': '+(text||'(foto)'),other:text||'(foto)',slot:id,kcal:kc,por};if(LOCALPHOTO&&keepPhoto)it.photo=keepPhoto;if(wantAI&&kc==null)it.pending=true;x.items.push(it)});
  if(wantAI)refineKcal(date,iid,text,por,photo?.blob)}
  const REFINE=false,LOCALPHOTO=true;function refineKcal(){}
+function renderDayNav(){const d=vd(),lbl=dayOff===0?'El día de hoy':dayOff===1?'Ayer, '+DIAS[d.getDay()].toLowerCase()+' '+d.getDate()+'/'+(d.getMonth()+1):DIAS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1);$('dlabel').textContent=lbl;$('dnext').disabled=dayOff===0;$('dprev').disabled=dayOff>=14;
+ $('dpast').innerHTML=dayOff?'<div class="pastnote">Estás cargando un día anterior. Marcá o corregí lo que comiste y después volvé a hoy con ▶.</div>':'';$('feedh').textContent=dayOff?'Lo que anotaste ese día':'Lo que anotaste hoy'}
 function renderSlots(){const keep=otherOpen&&$('of-'+otherOpen)?{id:otherOpen,t:$('of-'+otherOpen).value,p:$('op-'+otherOpen).value,f:document.activeElement?.id===('of-'+otherOpen)}:null;try{renderSlots0()}finally{if(keep&&$('of-'+keep.id)){$('of-'+keep.id).value=keep.t;$('op-'+keep.id).value=keep.p;if(keep.f)$('of-'+keep.id).focus();if(pend?.id===keep.id){const im=document.createElement('img');im.className='thumb';im.src=pend.url||URL.createObjectURL(pend.blob);$('opv-'+keep.id).append(im)}}}}
-function renderSlots0(){const d=now(),m=d.getHours()*60+d.getMinutes(),today=getDay(me,ymd(d)),sl=slotsFor(me,d),n=nextSlot();
+function renderSlots0(){const d=vd(),m=dayOff?-1:d.getHours()*60+d.getMinutes(),today=getDay(me,ymd(d)),sl=slotsFor(me,d),n=dayOff?{s:{},tomorrow:true}:nextSlot();renderDayNav();
  $('slots').innerHTML=sl.map(s=>`<div class="slot${today.done[s.id]?' done':''}${!today.done[s.id]&&m-toMin(s.h)>60?' miss':''}${n.s.id===s.id&&!n.tomorrow?' now':''}"><div class="h">${s.h}</div><div><div class="k">${esc(s.k)}${!today.done[s.id]&&m-toMin(s.h)>60?' <span class="miss-l">· Atrasado</span>':''}</div><div>${esc(s.food)}</div>${s.alt?`<div class="mut">${esc(s.alt)}</div>`:''}${slotInfo(today,s)}</div><button class="chk" data-slot="${s.id}" aria-label="Marcar ${esc(s.k)} como hecho">${today.done[s.id]?'✓':''}</button></div>`).join('');
- const dw=d.getDay(),tips=[];
+ const dw=d.getDay(),tips=[];if(dayOff){$('d-tip').innerHTML='';return}
  if(prof(me).gym.includes(dw))tips.push('Hoy toca gimnasio. Para la panza rinde más la fuerza (sentadillas, peso muerto, remo) que solo abdominales.');
  if(dw>=1&&dw<=4)tips.push('De lunes a jueves, sin cerveza: agua con gas con limón, soda o cerveza sin alcohol.');
  else if(dw===5||dw===6)tips.push('Hoy se puede: hasta 2 latas de cerveza, alternando cada una con un vaso de agua. Una sola comida libre en el fin de semana.');
  else tips.push('Domingo: una caminata de 45 a 60 minutos ayuda a no arrancar el lunes con 2 kg de más.');
  $('d-tip').innerHTML=tips.map(t=>`<div class="tip">${esc(t)}</div>`).join('')}
-function renderFeed(){const date=ymd(now()),all=[];for(const w of[me])for(const i of getDay(w,date).items)if(i.type!=='water')all.push({...i,w});
+function renderFeed(){const date=ymd(vd()),all=[];for(const w of[me])for(const i of getDay(w,date).items)if(i.type!=='water')all.push({...i,w});
  all.sort((a,b)=>b.ts-a.ts);const ow=[me].map(w=>PLAN[w].name+': '+waterToday(w).toLocaleString('es-AR')+' ml de agua · ≈ '+dayKcal(getDay(w,date)).toLocaleString('es-AR')+' kcal').join(' · ');
  $('feed').innerHTML=`<li class="mut">${esc(ow)}</li>`+(all.length?all.map(i=>`<li><span class="t">${esc(i.t)}</span><span class="tag">${esc(TAGS[i.type]||'Nota')}</span><span><b>${esc(PLAN[i.w]?.name)}</b> ${esc(i.text)}${i.kcal?` <span class="kc">≈ ${esc(i.kcal)} kcal</span>`:''}</span>${i.w===me?`<button class="x" data-del="${esc(i.id)}" aria-label="Borrar">✕</button>`:''}</li>`).join(''):'<li class="mut">Todavía nada. Anotá la primera comida.</li>')}
 function renderProgress(){if(document.activeElement?.id!=='m-height')$('m-height').value=String(prof(me).height/100).replace('.',',');const p=prof(me),list=meds.filter(m=>m.who===me).sort((a,b)=>a.date<b.date?-1:1);
@@ -404,7 +412,7 @@ function renderAll(){renderWho();renderHero();renderSlots();renderFeed();if(last
 // ---- events
 for(const w of['oscar','jessica'])$('w-'+w).onclick=()=>{me=w;try{localStorage.setItem('np-who',w)}catch(e){}renderAll();renderProfileForm();if(lastTab==='progreso')renderProgress()};
 document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{lastTab=b.dataset.tab;document.querySelectorAll('nav [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));for(const s of['hoy','progreso','coach','ajustes'])if($('t-'+s))$('t-'+s).hidden=s!==lastTab;if(lastTab==='progreso')renderProgress()});
-function markSlot(id,val){const d=now(),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl)return;saveDay(me,ymd(d),x=>{const on=val??!x.done[id];if(on){x.done[id]=true;x.items.push({id:Math.random().toString(36).slice(2,9),t:hm(d),ts:d.getTime(),type:'meal',text:sl.k+': '+sl.food,slot:id,kcal:sl.kc})}else{delete x.done[id];x.items=x.items.filter(i=>i.slot!==id)}})}
+function markSlot(id,val){const d=vd(),sl=slotsFor(me,d).find(s=>s.id===id);if(!sl)return;saveDay(me,ymd(d),x=>{const on=val??!x.done[id];if(on){x.done[id]=true;x.items.push({id:Math.random().toString(36).slice(2,9),t:dayOff?sl.h:hm(d),ts:dayOff?new Date(ymd(d)+'T'+sl.h).getTime():d.getTime(),type:'meal',text:sl.k+': '+sl.food,slot:id,kcal:sl.kc})}else{delete x.done[id];x.items=x.items.filter(i=>i.slot!==id)}})}
 $('slots').onclick=e=>{if(e.target.closest('[data-cancel]')){otherOpen=null;pend=null;renderSlots();return}const u=e.target.closest('[data-unmark]');if(u){otherOpen=null;pend=null;markSlot(u.dataset.unmark,false);return}const o=e.target.closest('[data-other]');if(o){otherOpen=o.dataset.other;renderSlots();const i=$('of-'+otherOpen);if(i)i.focus();return}const b=e.target.closest('[data-slot]');if(b)markSlot(b.dataset.slot)};
 $('slots').addEventListener('submit',e=>{const f=e.target.closest('[data-of]');if(!f)return;e.preventDefault();const id=f.dataset.of;const ph=pend?.id===id?pend:null;pend=null;saveOther(id,$('of-'+id).value.trim(),+$('op-'+id).value||1,ph)});
 $('slots').addEventListener('change',async e=>{const inp=e.target.closest('input[type=file]');if(!inp)return;const id=inp.id.slice(4),f=inp.files[0];if(!f)return;const pv=$('opv-'+id);pv.textContent='Cargando foto…';
@@ -415,7 +423,7 @@ document.querySelectorAll('.wb button').forEach(b=>b.onclick=()=>{const ml=+b.da
 const QT={gym:'fue al gimnasio',walk:'salió a caminar o en bici',beer:'tomó una cerveza',snack:'se tentó con algo'};
 $('quick').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const extra=$('log-text').value.trim();addItem(b.dataset.q,QT[b.dataset.q]+(extra?': '+extra:''),b.dataset.q==='beer'?{kcal:extra?(kcalOf(extra)||200):200}:extra?{kcal:kcalOf(extra)}:undefined);$('log-text').value='';flash('Anotado')};
 $('logf').onsubmit=e=>{e.preventDefault();const t=$('log-text').value.trim();if(!t)return;const kc=kcalOf(t);addItem(/gim|gym|entren/i.test(t)?'gym':/camin|bici|corr/i.test(t)?'walk':/cerve|birra/i.test(t)?'beer':(/com[ií]|desayun|almorc|cen[eé]|merend/i.test(t)||kc)?'meal':'note',t,kc?{kcal:kc}:undefined);$('log-text').value='';$('log-text').placeholder='Ej: comí una milanesa al horno con ensalada'};
-$('feed').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const d=now();saveDay(me,ymd(d),x=>{const it=x.items.find(i=>i.id===b.dataset.del);if(it?.slot)delete x.done[it.slot];x.items=x.items.filter(i=>i.id!==b.dataset.del)})};
+$('feed').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const d=vd();saveDay(me,ymd(d),x=>{const it=x.items.find(i=>i.id===b.dataset.del);if(it?.slot)delete x.done[it.slot];x.items=x.items.filter(i=>i.id!==b.dataset.del)})};
 $('m-date').value=ymd(now());
 $('mf').onsubmit=async e=>{e.preventDefault();const fx=v=>parseFloat(String(v).replace(',','.')),kg=fx($('m-kg').value),wa=fx($('m-waist').value);const hh=fx($('m-height').value);if(!isNaN(hh)&&hh>0){const h=hh<3?Math.round(hh*1000)/10:hh;if(h!==prof(me).height){profiles[me]={...(profiles[me]||{}),who:me,height:h};if(typeof persist==='function')persist();if(db)db.doc('perfiles/'+me).set(profiles[me]).catch(()=>{})}}
  if(isNaN(kg)&&isNaN(wa)){renderProgress();renderProfileForm();return flash(isNaN(hh)?'Poné el peso, la cintura o la altura':'Altura guardada')}
@@ -452,10 +460,21 @@ setInterval(tick,30e3);
 $('bk-copy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({profiles,days,meds}))));try{await navigator.clipboard.writeText(t);$('bk-status').textContent='Copiado. Pegalo en un chat para guardarlo.'}catch(e){$('bk-text').value=t;$('bk-text').select();$('bk-status').textContent='Copiá el texto de la caja.'}};
 $('bk-load').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bk-text').value.trim()))));profiles=o.profiles||{};days=o.days||{};meds=o.meds||[];persist();renderAll();renderProfileForm();$('bk-text').value='';$('bk-status').textContent='Datos restaurados.'}catch(e){$('bk-status').textContent='Ese texto no es una copia válida.'}};
 // ---- boot
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micTarget=null;
+function micClick(btn){const tgt=btn.dataset.mic,i=$(tgt);if(!i)return;
+ if(rec){try{rec.stop()}catch(e){}return}
+ if(!SR){i.focus();flash('Tocá el micrófono del teclado y hablá: se escribe solo.',4000);return}
+ try{rec=new SR();rec.lang='es-AR';rec.interimResults=true;rec.continuous=false;micTarget=tgt;const base=i.value?i.value+' ':'';btn.classList.add('on');
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;i.value=base+t};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')flash('Sin permiso para el micrófono. Usá el micrófono del teclado.',4000);else if(e.error!=='no-speech'&&e.error!=='aborted')flash('No pude escuchar. Probá con el micrófono del teclado.',4000)};
+  rec.onend=()=>{btn.classList.remove('on');rec=null};rec.start()}catch(e){rec=null;btn.classList.remove('on');i.focus();flash('Tocá el micrófono del teclado y hablá.',4000)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mic]');if(b){e.preventDefault();micClick(b)}});
+$('dprev').onclick=()=>{if(dayOff<14){dayOff++;otherOpen=null;pend=null;renderSlots();renderFeed()}};
+$('dnext').onclick=()=>{if(dayOff>0){dayOff--;otherOpen=null;pend=null;renderSlots();renderFeed()}};
 $('alarm').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const u='https://willmapgps-blip.github.io/nuestro-plan/recordatorios-'+b.dataset.cp+'.ics';try{await navigator.clipboard.writeText(u);b.textContent='Copiado. Pegalo en Safari'}catch(err){b.textContent=u}});
 try{if(localStorage.getItem('np-alarm-ok'))$('alarm').hidden=true}catch(e){}
 $('alarm-ok').onclick=()=>{$('alarm').hidden=true;try{localStorage.setItem('np-alarm-ok','1')}catch(e){}};
-const VER='1797959719';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const VER='1798034739';async function checkVer(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(/^\d+$/.test(v)&&v!==VER&&sessionStorage.getItem('np-rl')!==v&&!otherOpen){try{sessionStorage.setItem('np-rl',v)}catch(e){}location.reload()}}catch(e){}}checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 renderAll();renderProfileForm();
 new ResizeObserver(()=>{if(lastTab==='progreso')drawChart()}).observe($('chart'));
 }
